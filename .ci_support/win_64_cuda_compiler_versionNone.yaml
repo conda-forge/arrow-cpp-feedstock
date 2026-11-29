@@ -81,4 +81,4 @@ thrift_cpp:
 zlib:
 - '1'
 zstd:
-- '1.5'
+- '1.6'
