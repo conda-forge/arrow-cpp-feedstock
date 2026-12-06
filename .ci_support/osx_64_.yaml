@@ -73,7 +73,7 @@ orc:
 re2:
 - 2025.11.05
 simdjson:
-- '5.3'
+- '5.4'
 snappy:
 - '1.3'
 target_platform:
