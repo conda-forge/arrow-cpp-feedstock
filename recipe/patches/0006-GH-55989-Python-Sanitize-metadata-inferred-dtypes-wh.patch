@@ -1,0 +1,143 @@
+From 329efb139ef716019babc0441af63fdc15df189c Mon Sep 17 00:00:00 2001
+From: Antoine Pitrou <antoine@python.org>
+Date: Thu, 10 Dec 2026 10:12:58 +0100
+Subject: [PATCH 6/7] GH-55989: [Python] Sanitize metadata-inferred dtypes when
+ converting Table to Pandas (#55990)
+
+### Rationale for this change
+
+NumPy fixed a number of edge cases with structured types in
+https://github.com/numpy/numpy/pull/31332
+
+This PR adds a safety check for already released NumPy versions without
+those fixes.
+
+### Are these changes tested?
+
+Yes, by new unit tests.
+
+### Are there any user-facing changes?
+
+**This PR contains a "Critical Fix".** Potential undefined behavior when
+converting to Pandas with an invalid NumPy DType recorded in the Arrow
+schema metadata.
+
+### Was AI used for this PR?
+
+In accordance to the [AI generation
+guidelines](https://arrow.apache.org/docs/dev/developers/overview.html#ai-generated-code),
+please disclose below whether and how AI was used in this PR.
+
+**PR code and description written by:**
+
+- [x] Human
+- [ ] AI
+
+**Reviewed before submission by:**
+
+- [x] Human
+- [ ] AI
+- [ ] Not reviewed
+
+* GitHub Issue: Closes #55989
+
+---------
+
+Co-authored-by: Joris Van den Bossche <jorisvandenbossche@gmail.com>
+---
+ python/pyarrow/pandas_compat.py     | 20 ++++++++++++++
+ python/pyarrow/tests/test_pandas.py | 42 +++++++++++++++++++++++++++++
+ 2 files changed, 62 insertions(+)
+
+diff --git a/python/pyarrow/pandas_compat.py b/python/pyarrow/pandas_compat.py
+index d8fd383d31..f49b197570 100644
+--- a/python/pyarrow/pandas_compat.py
++++ b/python/pyarrow/pandas_compat.py
+@@ -1178,7 +1178,27 @@ def _reconstruct_columns_from_metadata(columns, column_indexes):
+     new_levels = []
+     encoder = operator.methodcaller('encode', 'UTF-8')
+ 
++    def validate_dtype(dt, field):
++        if not isinstance(dt, str):
++            raise ValueError(
++                f"Malformed pandas metadata: {field} should be a string")
++        try:
++            dt = np.dtype(dt)
++        except TypeError:
++            # only validate actual numpy dtypes here (other values such as
++            # pandas dtypes will be validated later when used)
++            return
++        if dt.kind == 'V':
++            raise ValueError("Malformed pandas metadata: structured dtype")
++        # Let NumPy further validate the dtype
++        dt.descr
++
+     for level, pandas_dtype, numpy_dtype in levels_dtypes:
++        # Validate incoming dtypes for NumPy versions before 2.6.0
++        # (see https://github.com/numpy/numpy/pull/31332)
++        validate_dtype(pandas_dtype, "pandas_type")
++        validate_dtype(numpy_dtype, "numpy_type")
++
+         dtype = _pandas_type_to_numpy_type(pandas_dtype)
+         # Since our metadata is UTF-8 encoded, Python turns things that were
+         # bytes into unicode strings when json.loads-ing them. We need to
+diff --git a/python/pyarrow/tests/test_pandas.py b/python/pyarrow/tests/test_pandas.py
+index c42dc04cd1..4e86910005 100644
+--- a/python/pyarrow/tests/test_pandas.py
++++ b/python/pyarrow/tests/test_pandas.py
+@@ -236,6 +236,16 @@ class TestConvertMetadata:
+         )
+         _check_pandas_roundtrip(df, preserve_index=True)
+ 
++    def test_column_index_pyarrow_extension_dtype(self):
++        df = pd.DataFrame(
++            np.random.randn(5, 3),
++            columns=pd.array(["a", "b", "c"], dtype=pd.ArrowDtype(pa.large_string()))
++        )
++        _check_pandas_roundtrip(df, preserve_index=True)
++
++        df.columns = pd.array([1, 2, 3], pd.ArrowDtype(pa.int64()))
++        _check_pandas_roundtrip(df, preserve_index=True)
++
+     def test_range_index_shortcut(self):
+         # ARROW-1639
+         index_name = 'foo'
+@@ -780,6 +790,38 @@ class TestConvertMetadata:
+             result = new_table.to_pandas()
+             tm.assert_frame_equal(result, expected)
+ 
++    def test_structured_dtype_in_metadata(self):
++        def column(name, field_name, pandas_type, numpy_type):
++            return {
++                "name": name,
++                "field_name": field_name,
++                "pandas_type": pandas_type,
++                "numpy_type": numpy_type,
++                "metadata": None,
++            }
++
++        # Pass structured dtypes under both text form and dict form
++        for dtype in ["O,u8",
++                      "i4,u8",
++                      {"names": ["x", "y"],
++                       "formats": ["i4", "u8"]}]:
++            metadata = {
++                "index_columns": [],
++                "column_indexes": [
++                    column("", "", "object", dtype),
++                    column("", "", "int64", "int64"),
++                ],
++                "columns": [column("[0,0]", "ints", "int64", "int64")],
++            }
++            schema = pa.schema(
++                [("ints", pa.int64())],
++                metadata={b"pandas": json.dumps(metadata).encode()},
++            )
++            table = pa.Table.from_arrays([pa.array([0])], schema=schema)
++            with pytest.raises(ValueError,
++                               match="Malformed pandas metadata"):
++                table.to_pandas()
++
+ 
+ class TestConvertPrimitiveTypes:
+     """
