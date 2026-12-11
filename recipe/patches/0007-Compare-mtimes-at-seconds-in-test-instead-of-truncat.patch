@@ -1,7 +1,7 @@
 From 12b21f54cf4939de7437726fcdafadbb1ec49edc Mon Sep 17 00:00:00 2001
 From: Tadeja Kadunc <tadeja.kadunc@gmail.com>
 Date: Sat, 7 Nov 2026 00:04:59 +0100
-Subject: [PATCH 7/7] Compare mtimes at seconds in test instead of truncate
+Subject: [PATCH 07/11] Compare mtimes at seconds in test instead of truncate
 
 ---
  cpp/src/arrow/filesystem/test_util.cc | 5 +++++
