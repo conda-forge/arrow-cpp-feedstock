@@ -29,6 +29,12 @@ source:
       - patches/0003-disable-some-gandiva-tests-related-to-tzdb-handling.patch      # [win]
       # backport https://github.com/apache/arrow/pull/55415
       - patches/0004-Restore-CMAKE_MODULE_PATH-after-finding-ORC.patch
+      # backport https://github.com/apache/arrow/pull/55423
+      - patches/0005-GH-55446-C-Respect-URI-encoding-in-filename-and-dire.patch
+      # backport https://github.com/apache/arrow/pull/55990
+      - patches/0006-GH-55989-Python-Sanitize-metadata-inferred-dtypes-wh.patch
+      # backport https://github.com/apache/arrow/pull/56033
+      - patches/0007-GH-56032-C-Parquet-Sanitize-dataset-reading-and-writ.patch
 
   # testing-submodules not part of release tarball
   - git_url: https://github.com/apache/arrow-testing.git
@@ -39,7 +45,7 @@ source:
     folder: cpp/submodules/parquet-testing
 
 build:
-  number: 15
+  number: 16
   # for cuda support, building with one version is enough to be compatible with
   # all later versions, since arrow is only using libcuda, and not libcudart.
   skip: true  # [cuda_compiler_version not in ("None", cuda_compiler_version_min)]
