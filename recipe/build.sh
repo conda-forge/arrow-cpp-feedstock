@@ -30,8 +30,13 @@ if [[ "${build_platform}" != "${target_platform}" ]]; then
     fi
     CMAKE_ARGS="${CMAKE_ARGS} -DCLANG_EXECUTABLE=${BUILD_PREFIX}/bin/${CONDA_TOOLCHAIN_HOST}-clang"
     CMAKE_ARGS="${CMAKE_ARGS} -DLLVM_LINK_EXECUTABLE=${BUILD_PREFIX}/bin/llvm-link"
-    CMAKE_ARGS="${CMAKE_ARGS} -DARROW_JEMALLOC_LG_PAGE=16"
     CMAKE_ARGS="${CMAKE_ARGS} -DARROW_GRPC_CPP_PLUGIN=${BUILD_PREFIX}/bin/grpc_cpp_plugin"
+fi
+
+# Support up to 64 KiB system pages on platforms where kernels may use >4 KiB pages
+# (native CI runners typically use 4 KiB pages; also required when cross-compiling).
+if [[ "${target_platform}" == "linux-aarch64" || "${target_platform}" == "linux-ppc64le" || "${build_platform}" != "${target_platform}" ]]; then
+    CMAKE_ARGS="${CMAKE_ARGS} -DARROW_JEMALLOC_LG_PAGE=16"
 fi
 
 # only build tests where we run them
