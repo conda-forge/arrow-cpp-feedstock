@@ -44,6 +44,8 @@ source:
       - patches/0010-GH-56019-C-Parquet-Fix-GeoArrow-JSON-parsing-with-si.patch
       # backport https://github.com/apache/arrow/pull/56033
       - patches/0011-GH-56032-C-Parquet-Sanitize-dataset-reading-and-writ.patch
+      # relax hardcoded jemalloc stats bounds that assume LG_PAGE <= 14
+      - patches/0012-Relax-jemalloc-stats-bounds-for-64-KiB-page-size.patch
 
   # testing-submodules not part of release tarball
   - git_url: https://github.com/apache/arrow-testing.git
@@ -54,7 +56,7 @@ source:
     folder: cpp/submodules/parquet-testing
 
 build:
-  number: 15
+  number: 16
   # for cuda support, building with one version is enough to be compatible with
   # all later versions, since arrow is only using libcuda, and not libcudart.
   skip: true  # [cuda_compiler_version not in ("None", cuda_compiler_version_min)]
