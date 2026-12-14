@@ -44,6 +44,8 @@ source:
       - patches/0010-GH-56019-C-Parquet-Fix-GeoArrow-JSON-parsing-with-si.patch
       # backport https://github.com/apache/arrow/pull/56033
       - patches/0011-GH-56032-C-Parquet-Sanitize-dataset-reading-and-writ.patch
+      # relax hardcoded jemalloc stats bounds that assume LG_PAGE <= 14
+      - patches/0012-Relax-jemalloc-stats-bounds-for-64-KiB-page-size.patch
 
   # testing-submodules not part of release tarball
   - git_url: https://github.com/apache/arrow-testing.git
