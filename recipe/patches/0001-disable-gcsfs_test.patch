@@ -7,31 +7,21 @@ it cannot work unless we package https://github.com/googleapis/storage-testbench
 which however has extremely tight dependencies on protobuf etc., making it very
 hard to fit this into our migration patterns
 ---
- cpp/src/arrow/filesystem/CMakeLists.txt | 14 --------------
- 1 file changed, 14 deletions(-)
+ cpp/src/arrow/filesystem/CMakeLists.txt | 5 -----
+ 1 file changed, 5 deletions(-)
 
 diff --git a/cpp/src/arrow/filesystem/CMakeLists.txt b/cpp/src/arrow/filesystem/CMakeLists.txt
-index 00db5df1df..f6e486bf56 100644
 --- a/cpp/src/arrow/filesystem/CMakeLists.txt
 +++ b/cpp/src/arrow/filesystem/CMakeLists.txt
-@@ -42,20 +42,6 @@ if(ARROW_BUILD_BENCHMARKS)
-                       ${ARROW_BENCHMARK_LINK_LIBS})
- endif()
- 
--if(ARROW_GCS)
+@@ -50,11 +50,6 @@
+     list(APPEND ARROW_GCS_TEST_EXTRA_LINK_LIBS arrow_gcs_static)
+   endif()
+   list(APPEND ARROW_GCS_TEST_EXTRA_LINK_LIBS google-cloud-cpp::storage)
 -  add_arrow_test(gcsfs_test
 -                 EXTRA_LABELS
 -                 filesystem
 -                 EXTRA_LINK_LIBS
--                 google-cloud-cpp::storage)
--  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|AppleClang")
--    if(TARGET arrow-gcsfs-test)
--      target_compile_options(arrow-gcsfs-test PRIVATE -Wno-documentation
--                                                      -Wno-documentation-deprecated-sync)
--    endif()
--  endif()
--endif()
--
- if(ARROW_AZURE)
-   add_arrow_test(azurefs_test
-                  EXTRA_LABELS
+-                 ${ARROW_GCS_TEST_EXTRA_LINK_LIBS})
+   if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|AppleClang")
+     if(TARGET arrow-gcsfs-test)
+       target_compile_options(arrow-gcsfs-test PRIVATE -Wno-documentation
