@@ -67,6 +67,16 @@ elif [[ "${PKG_NAME}" == "libarrow-s3" ]]; then
     cp -a ./temp_prefix/lib/libarrow_s3.* $PREFIX/lib
     cp ./temp_prefix/lib/pkgconfig/arrow-s3.pc $PREFIX/lib/pkgconfig
     cp -R ./temp_prefix/lib/cmake/ArrowS3/. $PREFIX/lib/cmake/ArrowS3
+elif [[ "${PKG_NAME}" == "libarrow-gcs" ]]; then
+    # only libarrow-gcs
+    cp -a ./temp_prefix/lib/libarrow_gcs.* $PREFIX/lib
+    cp ./temp_prefix/lib/pkgconfig/arrow-gcs.pc $PREFIX/lib/pkgconfig
+    cp -R ./temp_prefix/lib/cmake/ArrowGcs/. $PREFIX/lib/cmake/ArrowGcs
+elif [[ "${PKG_NAME}" == "libarrow-azure" ]]; then
+    # only libarrow-azure
+    cp -a ./temp_prefix/lib/libarrow_azure.* $PREFIX/lib
+    cp ./temp_prefix/lib/pkgconfig/arrow-azure.pc $PREFIX/lib/pkgconfig
+    cp -R ./temp_prefix/lib/cmake/ArrowAzure/. $PREFIX/lib/cmake/ArrowAzure
 elif [[ "${PKG_NAME}" == "libarrow-substrait" ]]; then
     # only libarrow-substrait
     cp -a ./temp_prefix/lib/libarrow_substrait.* $PREFIX/lib
