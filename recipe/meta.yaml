@@ -1,4 +1,4 @@
-{% set version = "26.0.1" %}
+{% set version = "27.0.0" %}
 {% set cuda_enabled = cuda_compiler_version != "None" %}
 {% set build_ext_version = "5.0.0" %}
 {% set build_ext = "cuda" if cuda_enabled else "cpu" %}
@@ -18,7 +18,7 @@ package:
 source:
   - url: https://www.apache.org/dyn/closer.lua/arrow/arrow-{{ version }}/apache-arrow-{{ version }}.tar.gz?action=download
     fn: apache-arrow-{{ version }}.tar.gz
-    sha256: 1dd1b6701d9de58a4ed82b107539682f46ef6b9e22747e18e03204125c05a987
+    sha256: ba2fa116c48f99f16566729bdf9f97da38b639916ba1c6988abbb51915f4f33e
     patches:
       # skip gcsfs tests due to missing `storage-testbench`
       - patches/0001-disable-gcsfs_test.patch
@@ -31,30 +31,17 @@ source:
       - patches/0004-Don-t-export-S3RetryStrategy-class-only-its-static-m.patch
       # keep OpenTelemetry singletons shared between tests and libarrow with LTO on macOS
       - patches/0005-Link-test-executables-with-export_dynamic-on-macOS.patch       # [osx]
-      # backport https://github.com/apache/arrow/pull/55415
-      # restore CMAKE_MODULE_PATH clobbered by orcConfig.cmake on failure
-      - patches/0006-Restore-CMAKE_MODULE_PATH-after-finding-ORC.patch
-      # backport https://github.com/apache/arrow/pull/55433
-      - patches/0007-Compare-mtimes-at-seconds-in-test-instead-of-truncat.patch
-      # backport https://github.com/apache/arrow/pull/55423
-      - patches/0008-GH-55446-C-Respect-URI-encoding-in-filename-and-dire.patch
-      # backport https://github.com/apache/arrow/pull/55990
-      - patches/0009-GH-55989-Python-Sanitize-metadata-inferred-dtypes-wh.patch
-      # backport https://github.com/apache/arrow/pull/56021
-      - patches/0010-GH-56019-C-Parquet-Fix-GeoArrow-JSON-parsing-with-si.patch
-      # backport https://github.com/apache/arrow/pull/56033
-      - patches/0011-GH-56032-C-Parquet-Sanitize-dataset-reading-and-writ.patch
 
   # testing-submodules not part of release tarball
   - git_url: https://github.com/apache/arrow-testing.git
-    git_rev: 9ff285c88565f0f6abc855918c6a342e70e4909c
+    git_rev: 5a26d35785ff8761e56d79eebff971f6f737e18c
     folder: testing
   - git_url: https://github.com/apache/parquet-testing.git
-    git_rev: 56653c437c8092f704a092d0d1d4e600124cd49f
+    git_rev: eedfad3f086678d282a00d8ff3cf8932d5d29af5
     folder: cpp/submodules/parquet-testing
 
 build:
-  number: 15
+  number: 0
   # for cuda support, building with one version is enough to be compatible with
   # all later versions, since arrow is only using libcuda, and not libcudart.
   skip: true  # [cuda_compiler_version not in ("None", cuda_compiler_version_min)]
@@ -161,6 +148,8 @@ outputs:
         - {{ pin_subpackage("libarrow-flight-sql", max_pin="x.x") }}
         - {{ pin_subpackage("libarrow-gandiva", max_pin="x.x") }}
         - {{ pin_subpackage("libarrow-s3", max_pin="x.x") }}
+        - {{ pin_subpackage("libarrow-gcs", max_pin="x.x") }}
+        - {{ pin_subpackage("libarrow-azure", max_pin="x.x") }}
         - {{ pin_subpackage("libarrow-substrait", max_pin="x.x") }}
         - {{ pin_subpackage("libparquet", max_pin="x.x") }}
     requirements:
@@ -176,6 +165,8 @@ outputs:
         - {{ pin_subpackage("libarrow-flight-sql", exact=True) }}
         - {{ pin_subpackage("libarrow-gandiva", exact=True) }}
         - {{ pin_subpackage("libarrow-s3", exact=True) }}
+        - {{ pin_subpackage("libarrow-gcs", exact=True) }}
+        - {{ pin_subpackage("libarrow-azure", exact=True) }}
         - {{ pin_subpackage("libarrow-substrait", exact=True) }}
         - {{ pin_subpackage("libparquet", exact=True) }}
         - {{ pin_subpackage("arrow-utils", exact=True) }}
@@ -189,6 +180,8 @@ outputs:
         - {{ pin_subpackage("libarrow-flight-sql", exact=True) }}
         - {{ pin_subpackage("libarrow-gandiva", exact=True) }}
         - {{ pin_subpackage("libarrow-s3", exact=True) }}
+        - {{ pin_subpackage("libarrow-gcs", exact=True) }}
+        - {{ pin_subpackage("libarrow-azure", exact=True) }}
         - {{ pin_subpackage("libarrow-substrait", exact=True) }}
         - {{ pin_subpackage("libparquet", exact=True) }}
         - {{ pin_subpackage("arrow-utils", exact=True) }}
@@ -243,12 +236,6 @@ outputs:
         - {{ compiler("cxx") }}
         - {{ compiler("cuda") }}                 # [cuda_compiler_version != "None"]
       host:
-        # aws-crt-cpp & aws-sdk-cpp are only needed by libarrow-s3
-        - azure-core-cpp
-        - azure-identity-cpp
-        - azure-storage-blobs-cpp
-        - azure-storage-common-cpp
-        - azure-storage-files-datalake-cpp
         - brotli
         - bzip2
         - gflags
@@ -256,8 +243,6 @@ outputs:
         # arrow uses a customized jemalloc, see #944
         # - jemalloc
         - libabseil
-        - libgoogle-cloud-devel
-        - libgoogle-cloud-storage-devel
         - libopentelemetry-cpp              # [unix]
         - libprotobuf
         - lz4-c
@@ -267,11 +252,6 @@ outputs:
         - uriparser
         - zlib
         - zstd
-        # since libgoogle-cloud{,-storage} is static on windows, see
-        # https://github.com/conda-forge/google-cloud-cpp-feedstock/pull/108,
-        # its host deps (which aren't yet covered above) leak into the build here
-        - libcrc32c  # [win]
-        - libcurl    # [win]
       run:
         - __cuda     # [cuda_compiler_version != "None"]
       run_constrained:
@@ -317,8 +297,9 @@ outputs:
         - test -f $PREFIX/share/gdb/auto-load/$PREFIX/lib/libarrow.{{ so_version }}.dylib-gdb.py  # [osx]
 
         {% set libs = [
-            "arrow_acero", "arrow_dataset", "arrow_flight",
-            "arrow_flight_sql", "arrow_s3", "arrow_substrait", "gandiva", "parquet"
+            "arrow_acero", "arrow_azure", "arrow_dataset", "arrow_flight",
+            "arrow_flight_sql", "arrow_gcs", "arrow_s3", "arrow_substrait",
+            "gandiva", "parquet"
         ] %}
         {% for each_lib in libs %}
         # absence of libraries that belong in other outputs
@@ -384,6 +365,59 @@ outputs:
       license_file:
         - LICENSE.txt
       summary: C++ libraries for Apache Arrow Acero
+
+  - name: libarrow-azure
+    script: install-libarrow.sh  # [unix]
+    script: install-libarrow.bat  # [win]
+    version: {{ version }}
+    build:
+      string: h{{ PKG_HASH }}_{{ PKG_BUILDNUM }}_{{ build_ext }}
+      run_exports:
+        - {{ pin_subpackage("libarrow-azure", max_pin="x.x") }}
+    requirements:
+      build:
+        - cmake
+        - ninja
+        # for strong run-exports
+        - {{ stdlib("c") }}
+        - {{ compiler("c") }}
+        - {{ compiler("cxx") }}
+      host:
+        - {{ pin_subpackage("libarrow", exact=True) }}
+        - azure-core-cpp
+        - azure-identity-cpp
+        - azure-storage-blobs-cpp
+        - azure-storage-common-cpp
+        - azure-storage-files-datalake-cpp
+        - libabseil             # [osx]
+        - libprotobuf           # [osx]
+        - libopentelemetry-cpp  # [osx]
+      run:
+        - {{ pin_subpackage("libarrow", exact=True) }}
+      # run-constraints handled by libarrow, since we depend on it with exact=True
+
+    test:
+      commands:
+        # headers (installed as part of libarrow)
+        - test -f $PREFIX/include/arrow/filesystem/azurefs.h               # [unix]
+        - if not exist %LIBRARY_INC%\arrow\filesystem\azurefs.h exit 1      # [win]
+
+        # shared libraries
+        - test -f $PREFIX/lib/libarrow_azure.so                            # [linux]
+        - test -f $PREFIX/lib/libarrow_azure.dylib                         # [osx]
+        - if not exist %LIBRARY_BIN%\arrow_azure.dll exit 1                # [win]
+        - if not exist %LIBRARY_LIB%\arrow_azure.lib exit 1                # [win]
+
+        # absence of static libraries
+        - test ! -f $PREFIX/lib/libarrow_azure.a                           # [unix]
+        - if exist %LIBRARY_LIB%\arrow_azure_static.lib exit 1             # [win]
+
+    about:
+      home: http://github.com/apache/arrow
+      license: Apache-2.0
+      license_file:
+        - LICENSE.txt
+      summary: C++ libraries for Apache Arrow Azure filesystem
 
   - name: libarrow-compute
     script: install-libarrow.sh  # [unix]
@@ -647,6 +681,61 @@ outputs:
       license_file:
         - LICENSE.txt
       summary: C++ libraries for Apache Arrow Gandiva
+
+  - name: libarrow-gcs
+    script: install-libarrow.sh  # [unix]
+    script: install-libarrow.bat  # [win]
+    version: {{ version }}
+    build:
+      string: h{{ PKG_HASH }}_{{ PKG_BUILDNUM }}_{{ build_ext }}
+      run_exports:
+        - {{ pin_subpackage("libarrow-gcs", max_pin="x.x") }}
+    requirements:
+      build:
+        - cmake
+        - ninja
+        # for strong run-exports
+        - {{ stdlib("c") }}
+        - {{ compiler("c") }}
+        - {{ compiler("cxx") }}
+      host:
+        - {{ pin_subpackage("libarrow", exact=True) }}
+        - libabseil
+        - libgoogle-cloud-devel
+        - libgoogle-cloud-storage-devel
+        - libprotobuf           # [osx]
+        - libopentelemetry-cpp  # [osx]
+        # since libgoogle-cloud{,-storage} is static on windows, see
+        # https://github.com/conda-forge/google-cloud-cpp-feedstock/pull/108,
+        # its host deps (which aren't yet covered above) leak into the build here
+        - libcrc32c  # [win]
+        - libcurl    # [win]
+      run:
+        - {{ pin_subpackage("libarrow", exact=True) }}
+      # run-constraints handled by libarrow, since we depend on it with exact=True
+
+    test:
+      commands:
+        # headers (installed as part of libarrow)
+        - test -f $PREFIX/include/arrow/filesystem/gcsfs.h               # [unix]
+        - if not exist %LIBRARY_INC%\arrow\filesystem\gcsfs.h exit 1      # [win]
+
+        # shared libraries
+        - test -f $PREFIX/lib/libarrow_gcs.so                            # [linux]
+        - test -f $PREFIX/lib/libarrow_gcs.dylib                         # [osx]
+        - if not exist %LIBRARY_BIN%\arrow_gcs.dll exit 1                # [win]
+        - if not exist %LIBRARY_LIB%\arrow_gcs.lib exit 1                # [win]
+
+        # absence of static libraries
+        - test ! -f $PREFIX/lib/libarrow_gcs.a                           # [unix]
+        - if exist %LIBRARY_LIB%\arrow_gcs_static.lib exit 1             # [win]
+
+    about:
+      home: http://github.com/apache/arrow
+      license: Apache-2.0
+      license_file:
+        - LICENSE.txt
+      summary: C++ libraries for Apache Arrow GCS filesystem
 
   - name: libarrow-s3
     script: install-libarrow.sh  # [unix]

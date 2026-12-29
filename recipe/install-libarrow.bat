@@ -70,6 +70,18 @@ if [%PKG_NAME%] == [libarrow] (
     copy .\temp_prefix\lib\pkgconfig\arrow-s3.pc %LIBRARY_LIB%\pkgconfig
     mkdir %LIBRARY_LIB%\cmake\ArrowS3
     move .\temp_prefix\lib\cmake\ArrowS3\* %LIBRARY_LIB%\cmake\ArrowS3
+) else if [%PKG_NAME%] == [libarrow-gcs] (
+    move .\temp_prefix\lib\arrow_gcs.lib %LIBRARY_LIB%
+    move .\temp_prefix\bin\arrow_gcs.dll %LIBRARY_BIN%
+    copy .\temp_prefix\lib\pkgconfig\arrow-gcs.pc %LIBRARY_LIB%\pkgconfig
+    mkdir %LIBRARY_LIB%\cmake\ArrowGcs
+    move .\temp_prefix\lib\cmake\ArrowGcs\* %LIBRARY_LIB%\cmake\ArrowGcs
+) else if [%PKG_NAME%] == [libarrow-azure] (
+    move .\temp_prefix\lib\arrow_azure.lib %LIBRARY_LIB%
+    move .\temp_prefix\bin\arrow_azure.dll %LIBRARY_BIN%
+    copy .\temp_prefix\lib\pkgconfig\arrow-azure.pc %LIBRARY_LIB%\pkgconfig
+    mkdir %LIBRARY_LIB%\cmake\ArrowAzure
+    move .\temp_prefix\lib\cmake\ArrowAzure\* %LIBRARY_LIB%\cmake\ArrowAzure
 ) else if [%PKG_NAME%] == [libarrow-substrait] (
     move .\temp_prefix\lib\arrow_substrait.lib %LIBRARY_LIB%
     move .\temp_prefix\bin\arrow_substrait.dll %LIBRARY_BIN%
