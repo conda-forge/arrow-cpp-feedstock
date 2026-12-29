@@ -34,10 +34,10 @@ source:
 
   # testing-submodules not part of release tarball
   - git_url: https://github.com/apache/arrow-testing.git
-    git_rev: 9ff285c88565f0f6abc855918c6a342e70e4909c
+    git_rev: 5a26d35785ff8761e56d79eebff971f6f737e18c
     folder: testing
   - git_url: https://github.com/apache/parquet-testing.git
-    git_rev: 56653c437c8092f704a092d0d1d4e600124cd49f
+    git_rev: eedfad3f086678d282a00d8ff3cf8932d5d29af5
     folder: cpp/submodules/parquet-testing
 
 build:
